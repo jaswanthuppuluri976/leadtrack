@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+DROP TRIGGER IF EXISTS trg_profiles_updated_at ON public.profiles;
 CREATE TRIGGER trg_profiles_updated_at
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -74,6 +75,7 @@ CREATE TABLE IF NOT EXISTS public.development_officers (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+DROP TRIGGER IF EXISTS trg_dos_updated_at ON public.development_officers;
 CREATE TRIGGER trg_dos_updated_at
   BEFORE UPDATE ON public.development_officers
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -92,6 +94,7 @@ CREATE TABLE IF NOT EXISTS public.agents (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+DROP TRIGGER IF EXISTS trg_agents_updated_at ON public.agents;
 CREATE TRIGGER trg_agents_updated_at
   BEFORE UPDATE ON public.agents
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -115,6 +118,7 @@ CREATE TABLE IF NOT EXISTS public.lead_stages (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+DROP TRIGGER IF EXISTS trg_lead_stages_updated_at ON public.lead_stages;
 CREATE TRIGGER trg_lead_stages_updated_at
   BEFORE UPDATE ON public.lead_stages
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -133,6 +137,7 @@ CREATE TABLE IF NOT EXISTS public.products (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+DROP TRIGGER IF EXISTS trg_products_updated_at ON public.products;
 CREATE TRIGGER trg_products_updated_at
   BEFORE UPDATE ON public.products
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -149,6 +154,7 @@ CREATE TABLE IF NOT EXISTS public.lead_sources (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+DROP TRIGGER IF EXISTS trg_lead_sources_updated_at ON public.lead_sources;
 CREATE TRIGGER trg_lead_sources_updated_at
   BEFORE UPDATE ON public.lead_sources
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -180,6 +186,7 @@ CREATE TABLE IF NOT EXISTS public.leads (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+DROP TRIGGER IF EXISTS trg_leads_updated_at ON public.leads;
 CREATE TRIGGER trg_leads_updated_at
   BEFORE UPDATE ON public.leads
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -222,6 +229,7 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS trg_immutable_stage_history ON public.lead_stage_history;
 CREATE TRIGGER trg_immutable_stage_history
   BEFORE UPDATE OR DELETE ON public.lead_stage_history
   FOR EACH ROW EXECUTE FUNCTION public.prevent_audit_mutation();
@@ -244,6 +252,7 @@ CREATE TABLE IF NOT EXISTS public.lead_activities (
 
 CREATE INDEX IF NOT EXISTS idx_lead_activities_lead ON public.lead_activities(lead_id, created_at DESC);
 
+DROP TRIGGER IF EXISTS trg_immutable_lead_activities ON public.lead_activities;
 CREATE TRIGGER trg_immutable_lead_activities
   BEFORE UPDATE OR DELETE ON public.lead_activities
   FOR EACH ROW EXECUTE FUNCTION public.prevent_audit_mutation();
@@ -286,6 +295,7 @@ CREATE TABLE IF NOT EXISTS public.follow_ups (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+DROP TRIGGER IF EXISTS trg_follow_ups_updated_at ON public.follow_ups;
 CREATE TRIGGER trg_follow_ups_updated_at
   BEFORE UPDATE ON public.follow_ups
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -318,6 +328,7 @@ CREATE TABLE IF NOT EXISTS public.meetings (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+DROP TRIGGER IF EXISTS trg_meetings_updated_at ON public.meetings;
 CREATE TRIGGER trg_meetings_updated_at
   BEFORE UPDATE ON public.meetings
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -344,6 +355,7 @@ CREATE TABLE IF NOT EXISTS public.monthly_targets (
   UNIQUE (agent_id, month_year)
 );
 
+DROP TRIGGER IF EXISTS trg_targets_updated_at ON public.monthly_targets;
 CREATE TRIGGER trg_targets_updated_at
   BEFORE UPDATE ON public.monthly_targets
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();

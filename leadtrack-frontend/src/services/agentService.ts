@@ -26,10 +26,15 @@ async function callAdminEdgeFunction(payload: Record<string, unknown>): Promise<
   }
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
+  const apikey =
+    (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ||
+    (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim() ||
+    '';
   const res = await fetch(ADMIN_FUNCTION_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      ...(apikey ? { apikey } : {}),
       Authorization: token ? `Bearer ${token}` : '',
     },
     body: JSON.stringify(payload),
@@ -197,10 +202,12 @@ export async function updateDevelopmentOfficer(
     .single();
   if (!d) throw new Error('Development Officer not found.');
 
-  await Promise.all([
+  const [{ error: doErr }, { error: profErr }] = await Promise.all([
     supabase.from('development_officers').update({ branch_area: updates.branch_area.trim() }).eq('id', doId),
     supabase.from('profiles').update({ full_name: updates.full_name.trim(), mobile: updates.mobile.trim() }).eq('id', d.profile_id),
   ]);
+  if (doErr) throw new Error(doErr.message);
+  if (profErr) throw new Error(profErr.message);
 }
 
 export async function setDOActiveStatus(
@@ -255,8 +262,6 @@ export async function setDOActiveStatus(
     }
   }
 
-  const { error } = await supabase.from('development_officers').update({ is_active: isActive }).eq('id', doId);
-  if (error) throw new Error(error.message);
   await callAdminEdgeFunction({ action: 'set_active', target_profile_id: d.profile_id, is_active: isActive });
 }
 
@@ -451,10 +456,21 @@ export async function updateAgent(
     agentPatch.do_id = updates.do_id;
   }
 
-  await Promise.all([
+  const [{ error: agErr }, { error: profErr }] = await Promise.all([
     supabase.from('agents').update(agentPatch).eq('id', agentId),
     supabase.from('profiles').update({ full_name: updates.full_name.trim(), mobile: updates.mobile.trim() }).eq('id', ag.profile_id),
   ]);
+  if (agErr) throw new Error(agErr.message);
+  if (profErr) throw new Error(profErr.message);
+
+  // Keep agent's leads synced with their moved DO team (Master Admin only)
+  if (ctx.profile.role === 'master_admin' && updates.do_id !== undefined && updates.do_id !== ag.do_id) {
+    const { error: moveErr } = await supabase
+      .from('leads')
+      .update({ do_id: updates.do_id })
+      .eq('agent_id', agentId);
+    if (moveErr) throw new Error(moveErr.message);
+  }
 }
 
 export async function setAgentActiveStatus(
@@ -488,6 +504,5 @@ export async function setAgentActiveStatus(
     throw new Error('Forbidden: Cannot manage an agent from another team.');
   }
 
-  await supabase.from('agents').update({ is_active: isActive }).eq('id', agentId);
   await callAdminEdgeFunction({ action: 'set_active', target_profile_id: ag.profile_id, is_active: isActive });
 }

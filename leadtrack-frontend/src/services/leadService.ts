@@ -350,23 +350,26 @@ export async function createLead(ctx: AuthUserContext, payload: CreateLeadPayloa
     throw new Error(error.message);
   }
 
-  await supabase.from('lead_stage_history').insert({
+  const { error: histErr } = await supabase.from('lead_stage_history').insert({
     lead_id: inserted.id,
     old_stage_id: null,
     new_stage_id: firstStage.id,
     changed_by: ctx.profile.id,
     note: 'Lead created',
   });
-  await supabase.from('lead_activities').insert({
+  if (histErr) throw new Error(histErr.message);
+
+  const { error: actErr } = await supabase.from('lead_activities').insert({
     lead_id: inserted.id,
     activity_type: 'created',
     title: 'Lead created',
     description: `Added in stage "${firstStage.name}".`,
     created_by: ctx.profile.id,
   });
+  if (actErr) throw new Error(actErr.message);
 
   if (payload.next_follow_up_date) {
-    await supabase.from('follow_ups').insert({
+    const { error: fuErr } = await supabase.from('follow_ups').insert({
       lead_id: inserted.id,
       agent_id: agentId,
       do_id: doId,
@@ -375,6 +378,7 @@ export async function createLead(ctx: AuthUserContext, payload: CreateLeadPayloa
       status: 'pending',
       created_by: ctx.profile.id,
     });
+    if (fuErr) throw new Error(fuErr.message);
   }
 
   return getLeadById(ctx, inserted.id);
@@ -456,13 +460,14 @@ export async function updateLeadInfo(
     .eq('id', leadId);
   if (error) throw new Error(error.message);
 
-  await supabase.from('lead_activities').insert({
+  const { error: actErr } = await supabase.from('lead_activities').insert({
     lead_id: leadId,
     activity_type: 'updated',
     title: 'Lead details updated',
     description: 'Customer information updated.',
     created_by: ctx.profile.id,
   });
+  if (actErr) throw new Error(actErr.message);
 
   return getLeadById(ctx, leadId);
 }
@@ -568,14 +573,19 @@ export async function addLeadNote(ctx: AuthUserContext, leadId: string, note: st
     return;
   }
 
-  await supabase.from('lead_activities').insert({
+  const { error: noteErr } = await supabase.from('lead_activities').insert({
     lead_id: leadId,
     activity_type: 'note',
     title: 'Interaction note added',
     description: clean,
     created_by: ctx.profile.id,
   });
-  await supabase.from('leads').update({ last_activity_at: new Date().toISOString() }).eq('id', leadId);
+  if (noteErr) throw new Error(noteErr.message);
+  const { error: touchErr } = await supabase
+    .from('leads')
+    .update({ last_activity_at: new Date().toISOString() })
+    .eq('id', leadId);
+  if (touchErr) throw new Error(touchErr.message);
 }
 
 export async function reassignLeads(

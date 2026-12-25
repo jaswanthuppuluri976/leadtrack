@@ -38,7 +38,13 @@ async function buildSupabaseContext(userId: string): Promise<AuthUserContext | n
     .eq('id', userId)
     .single();
 
-  if (profErr || !profile) return null;
+  if (profErr || !profile) {
+    await supabase.auth.signOut();
+    if (profErr?.code === 'PGRST205') {
+      throw new Error('Database tables are not set up yet. Run 001_initial_schema.sql, 002_rls_and_functions.sql, and seed.sql in Supabase SQL Editor.');
+    }
+    return null;
+  }
   const typedProfile = profile as Profile;
 
   if (!typedProfile.is_active) {
